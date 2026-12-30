@@ -6,6 +6,11 @@ import { CannotOpenPageError } from "./error.js";
 
 const HEADER_HEIGHT = 56;
 
+// Since Home Assistant 2026.12 the startup toast has an action that opens the
+// "Startup details" dialog. Never click it; hide the toast instead.
+const STARTUP_TOAST =
+  'ha-toast[data-notification-key="identified-server-startup"]';
+
 // These are JSON stringified values
 const hassLocalStorageDefaults = {
   dockedSidebar: `"always_hidden"`,
@@ -252,7 +257,7 @@ export class Browser {
       // Dismiss any dashboard update avaiable toasts
       if (
         !openedNewPage &&
-        (await page.evaluate((zoomLevel) => {
+        (await page.evaluate((zoomLevel, startupToast) => {
           // Set zoom level
           document.body.style.zoom = zoomLevel;
 
@@ -263,12 +268,12 @@ export class Browser {
           );
           if (!notifyEl) return false;
           const actionEl = notifyEl.shadowRoot.querySelector(
-            "ha-toast *[slot=action]",
+            `ha-toast:not(${startupToast}) *[slot=action]`,
           );
           if (!actionEl) return false;
           actionEl.click();
           return true;
-        }, zoom))
+        }, zoom, STARTUP_TOAST))
       ) {
         // If we dismissed a toast, let's wait a bit longer
         defaultWait += 1000;
@@ -370,6 +375,15 @@ export class Browser {
 
     try {
       const page = await this.getPage();
+
+      // Keep the startup toast out of the screenshot
+      await page.evaluate(async (startupToast) => {
+        const toast = document
+          .querySelector("home-assistant")
+          ?.shadowRoot?.querySelector("notification-manager")
+          ?.shadowRoot?.querySelector(startupToast);
+        await toast?.hide?.("dismiss");
+      }, STARTUP_TOAST);
 
       // If eink processing is requested, we need PNG input for sharp.
       // Otherwise, use the requested format.
