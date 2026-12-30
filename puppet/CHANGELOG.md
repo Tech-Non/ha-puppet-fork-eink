@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.1
+
+- Fix build failure: move from end-of-life Debian 11 to Debian 13 with Node.js 24
+- Fix the Home Assistant startup details dialog showing up in screenshots
+
 ## 2.2.0
 
 - Add URL parameter syncing: all form settings are now represented in the browser URL for easy sharing
